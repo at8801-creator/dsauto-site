@@ -989,3 +989,16 @@ a { color: inherit; }
 .faq-i[open] .faq-q::after { content: '−'; }
 .faq-q:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .faq-a { margin: 0; padding: 0 4px 18px 0; color: var(--ink-2); font-size: 15px; }
+
+/* 미션오일 가격표 — 차종 목록 */
+.mcat-b { font-weight: 400; font-size: .82rem; color: var(--ink-3); margin-left: .3rem; }
+.oil-byType { margin-top: 1.2rem; border-top: 1px solid var(--line); padding-top: .8rem; }
+.oil-byType > summary {
+  cursor: pointer; font-size: .9rem; color: var(--ink-3);
+  padding: .5rem 0; list-style: none;
+}
+.oil-byType > summary::-webkit-details-marker { display: none; }
+.oil-byType > summary::before { content: '▸ '; }
+.oil-byType[open] > summary::before { content: '▾ '; }
+.oil-byType > summary:hover { color: var(--ink); }
+.oil-head { margin: 0 0 .7rem; }

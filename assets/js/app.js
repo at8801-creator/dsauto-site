@@ -1782,66 +1782,179 @@
   // 손님은 자기 차의 변속기 형식을 모르므로, 차종으로 찾을 길을 따로 만들어 준다.
   // 걸러내는 단위는 '줄'이 아니라 '형식 묶음'이다. 줄만 남기면
   // '위와 동일 (발보린 규격오일 사용)' 같은 줄이 가리킬 대상을 잃는다.
+  /* ---------------- 미션오일 가격표 ----------------
+     예전에는 미션 종류(아이신 6단 · JEN2 · 습식 8단 DCT)로 늘어놓았다.
+     그건 정비사가 쓰는 말이다. 손님은 자기 차에 무슨 미션이 들어갔는지
+     모른다. '그랜저' 를 쳐도 아무것도 안 나와서, 510종 가운데 481종이
+     '찾으시는 차종이 표에 없습니다' 를 보고 있었다. 그러면 손님은
+     "여긴 내 차 안 하는구나" 하고 나간다.
+
+     그래서 경정비 탭과 똑같이 차종으로 찾게 바꾼다. 미션 종류별 보기는
+     사장님과 기사분들이 쓰시니 맨 아래에 접어서 남겨 둔다. */
+
+  // 사양 글자를 손님이 읽을 말로 줄인다.
+  //   'G1.6'  -> '1.6'        'D2.0 디젤 8단 4륜' -> '2.0 디젤'
+  //   'G1.6T' -> '1.6 터보'    '하브'              -> '하이브리드'
+  // 단수(8단)와 구동(2륜·4륜)은 뺀다. 미션오일 값을 가르지 않고,
+  // 손님도 자기 차가 몇 단인지 모른다.
+  function specLabel(s) {
+    if (!s) return '';
+    var t = String(s).replace(/\s+/g, ' ').trim();
+    if (!t || t === '-' || t === '공용') return '';
+    if (/하브|HEV|하이브리드/i.test(t)) return '하이브리드';
+    if (/(^|[^A-Za-z])EV([^A-Za-z]|$)|전기/i.test(t)) return '전기차';
+
+    var fuel = '';
+    if (/(^|\s)D[\d.]|디젤/.test(t)) fuel = ' 디젤';
+    else if (/(^|\s)L[\d.]|LPI|LPG/.test(t)) fuel = ' LPG';
+    var turbo = /\d\s*\.?\s*\d*\s*T(\b|$)|터보|T-GDI/i.test(t) ? ' 터보' : '';
+
+    var cc = t.match(/\d\.\d/g);
+    if (!cc) {
+      var rest = t.replace(/\d+\s*(단|속)|[24]륜|전륜|후륜|AT|DCT|CVT|IVT|ZF|\/.*$/g, '')
+                  .replace(/[/·,]+/g, ' ').replace(/\s+/g, ' ').trim();
+      return rest;
+    }
+    var seen = [], i;
+    for (i = 0; i < cc.length && seen.length < 2; i++) {
+      if (seen.indexOf(cc[i]) === -1) seen.push(cc[i]);
+    }
+    return seen.join(' · ') + fuel + turbo;
+  }
+
+  // 같은 이름이 서로 다른 미션으로 갈릴 때만 단수를 붙여 가른다.
+  // (제네시스 3.3 은 6단과 8단이 다른 미션이다)
+  function gearHint(s) {
+    var m = String(s || '').match(/(\d+)\s*(단|속)/);
+    if (/DCT/i.test(s || '')) return m ? m[1] + '단 DCT' : 'DCT';
+    return m ? m[1] + '단' : '';
+  }
+
+  // 한 차의 사양을 미션별로 묶는다 -> [{cat, labels[]}]
+  function oilRowsFor(brand, car) {
+    var specs = (car.specs && car.specs.length) ? car.specs : [''];
+    var byMenu = [], order = [], i, j;
+    specs.forEach(function (sp) {
+      var cats = findCategoriesFor(car.name, sp, brand, !!car.ev);
+      if (!cats.length) return;
+      var key = cats.map(function (c) { return c.name; }).join(' + ');
+      var g = null;
+      for (i = 0; i < order.length; i++) if (order[i].key === key) g = order[i];
+      if (!g) { g = { key: key, cats: cats, items: [] }; order.push(g); }
+      g.items.push({ label: specLabel(sp), raw: sp });
+    });
+    // 같은 표시이름이 두 미션에 걸치면 단수를 붙인다
+    var where = {};
+    order.forEach(function (g) {
+      g.items.forEach(function (it) {
+        if (!it.label) return;
+        (where[it.label] = where[it.label] || []).push(g.key);
+      });
+    });
+    order.forEach(function (g) {
+      var seen = {};
+      g.labels = [];
+      g.items.forEach(function (it) {
+        var L = it.label;
+        if (L && where[L] && uniq(where[L]).length > 1) {
+          var h = gearHint(it.raw);
+          if (h) L = L + ' (' + h + ')';
+        }
+        if (!seen[L]) { seen[L] = 1; g.labels.push(L); }
+      });
+    });
+    return order;
+  }
+
+  function uniq(a) {
+    var out = [], i;
+    for (i = 0; i < a.length; i++) if (out.indexOf(a[i]) === -1) out.push(a[i]);
+    return out;
+  }
+
+  // findCategories 는 화면 상태(S.car)를 보고 움직인다.
+  // 여기서는 목록을 통째로 그리므로 차를 직접 넘겨 쓰는 판이 따로 필요하다.
+  function findCategoriesFor(carName, spec, brand, isEV) {
+    var cats = D.menu.categories || [];
+    if (isEV) {
+      for (var i = 0; i < cats.length; i++) if (cats[i].isEVDefault) return [cats[i]];
+    }
+    var hit = matchByName(carName, spec);
+    if (hit.length) return hit;
+    var mine = cats.filter(function (c) { return (c.brands || []).indexOf(brand) !== -1; });
+    if (mine.length) return mine;
+    for (var j = 0; j < cats.length; j++) {
+      if ((cats[j].brandMatch || []).indexOf(brand) !== -1) return [cats[j]];
+    }
+    var imp = DOMESTIC.indexOf(brand) === -1;
+    for (var k = 0; k < cats.length; k++) {
+      if (imp ? cats[k].isImportDefault : cats[k].isDefault) return [cats[k]];
+    }
+    return [];
+  }
+
   function paneAllOil(p) {
-    var cats = (D.menu.categories || []).map(function (c) {
-      return { c: c, key: norm((c.group || '') + ' ' + (c.name || '') + ' ' + (c.applies || '')) };
+    var entries = [];
+    (D.catalog || []).forEach(function (grp) {
+      (grp.cars || []).forEach(function (car) {
+        var rows = oilRowsFor(grp.brand, car);
+        if (!rows.length) return;
+        entries.push({ key: grp.brand + ' ' + car.name, brand: grp.brand,
+                       name: car.name, rows: rows });
+      });
     });
 
-    var lab = el('label', 'srch tbl-srch');
-    lab.innerHTML = '<svg viewBox="0 0 24 24"><path d="M10 2a8 8 0 015.9 13.4l5.4 5.3-1.4 1.4-5.4-5.3A8 8 0 1110 2zm0 2a6 6 0 100 12 6 6 0 000-12z" fill="#656d78"/></svg>' +
-      '<input type="search" placeholder="차종 검색 (예: 그랜저, 모하비)" autocomplete="off">';
-    var holder = el('div');
-    p.appendChild(lab);
-    p.appendChild(holder);
+    // 안내 한 줄은 맨 위에 한 번만. 차마다 되풀이하면 읽히지 않는다.
+    var head = el('p', 'blk-s oil-head');
+    head.innerHTML = '차종을 찾으시면 그 차에 맞는 미션오일 교환 금액이 나옵니다. ' +
+      '<b>기본 교환(①번) 기준</b>이고, 밸브바디 클리닉 같은 다른 작업은 ' +
+      '자가진단에서 차를 고르시면 함께 보여드립니다.';
+    p.appendChild(head);
 
-    function catBox(c) {
-      var box = el('div', 'mcat');
-      box.innerHTML = '<div class="mcat-n">' + esc(c.name) + '</div>' +
-        (c.applies ? '<div class="mcat-a">' + esc(c.applies) + '</div>' : '');
-      (c.items || []).forEach(function (it) {
-        box.appendChild(el('div', 'mrow',
-          '<span class="mn">' + esc(it.name) + '</span><span class="mp">' +
-          (it.price ? won(it.price) + '원' : '문의') + '</span>'));
+    searchableList(p, '차종 검색 (예: 그랜저, 모하비)', entries, function (e) {
+      var h = '<div class="mcat"><div class="mcat-n">' + esc(e.name) +
+        ' <span class="mcat-b">' + esc(e.brand) + '</span></div>';
+      // 미션이 하나뿐이면 사양을 늘어놓지 않는다. 어차피 다 같은 값이라
+      // '2.4 · 3.0 · 3.3 · 2.2 디젤 …' 은 읽는 데 방해만 된다.
+      var one = e.rows.length === 1;
+      e.rows.forEach(function (g) {
+        var price = g.cats.length === 1 && (g.cats[0].items || [])[0]
+          ? won(g.cats[0].items[0].price) + '원' : '확인';
+        h += '<div class="mrow"><span class="mn">' +
+             (!one && g.labels.length
+               ? '<b>' + esc(g.labels.slice(0, 3).join(', ') +
+                   (g.labels.length > 3 ? ' 외' : '')) + '</b> — '
+               : '') +
+             esc(g.key) + '</span>' +
+             '<span class="mp">' + price + '</span></div>';
+        (g.cats[0].notes || []).forEach(function (n) {
+          h += '<p class="mnote">' + esc(n) + '</p>';
+        });
       });
-      (c.labor || []).forEach(function (it) {
-        box.appendChild(el('div', 'mrow labor',
-          '<span class="mn">' + esc(it.name) + '</span><span class="mp">' +
-          (it.price ? won(it.price) + '원' : '문의') + '</span>'));
-      });
-      (c.notes || []).forEach(function (n) { box.appendChild(el('p', 'mnote', esc(n))); });
-      return box;
-    }
+      return h + '</div>';
+    }, '찾으시는 차종이 목록에 없습니다.<br>' +
+       '<b>전화나 카톡으로 차대번호를 알려주시면 바로 확인해 드립니다.</b><br>' +
+       '목록에 없다고 작업을 못 하는 것은 아닙니다.');
 
-    function draw(q) {
-      var nq = norm(q);
-      var hits = cats.filter(function (x) { return !nq || x.key.indexOf(nq) !== -1; });
-      holder.innerHTML = '';
-      if (!hits.length) {
-        holder.innerHTML = '<div class="pane-empty">찾으시는 차종이 표에 없습니다.<br>' +
-          '전화나 카톡으로 차대번호를 알려주시면 바로 확인해 드립니다.</div>';
-        return;
-      }
-      var groups = {}, order = [];
-      hits.forEach(function (x) {
-        var g = x.c.group || '기타';
-        if (!groups[g]) { groups[g] = []; order.push(g); }
-        groups[g].push(x.c);
-      });
-      order.forEach(function (g) {
-        var blk = el('div', 'blk');
-        blk.innerHTML = '<p class="blk-h">' + esc(g) + '</p>';
-        groups[g].forEach(function (c) { blk.appendChild(catBox(c)); });
-        holder.appendChild(blk);
-      });
-    }
+    // 미션 종류별 보기 — 사장님과 기사분들이 쓰십니다
+    var det = el('details', 'oil-byType');
+    det.innerHTML = '<summary>미션 종류별로 보기</summary>';
+    var inner = el('div');
+    det.appendChild(inner);
+    p.appendChild(det);
 
-    var timer = null;
-    $('input', lab).addEventListener('input', function (e) {
-      var v = e.target.value;
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(function () { draw(v); }, 120);
+    var groups = {}, order = [];
+    (D.menu.categories || []).forEach(function (c) {
+      var g = c.group || '기타';
+      if (!groups[g]) { groups[g] = []; order.push(g); }
+      groups[g].push(c);
     });
-    draw('');
+    order.forEach(function (g) {
+      var blk = el('div', 'blk');
+      blk.innerHTML = '<p class="blk-h">' + esc(g) + '</p>';
+      groups[g].forEach(function (c) { blk.appendChild(menuBlock(c, c.name)); });
+      inner.appendChild(blk);
+    });
   }
 
   // 목록을 임의로 자르면 손님이 '내 차는 안 하는구나' 하고 나가버린다.
