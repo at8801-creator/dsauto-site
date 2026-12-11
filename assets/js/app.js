@@ -1283,7 +1283,7 @@
   }
 
   // 전기차 손님에게 내연기관 메뉴를 보여주면 안 된다. 이름이 '레이 EV' 라고
-  // 레이(CVT) 값을, 'GV60' 이라고 전륜 6속 값을 띄우면 전혀 다른 금액이 뜬다.
+  // 레이(CVT) 값을, 'GV60' 이라고 전륜 6단 값을 띄우면 전혀 다른 금액이 뜬다.
   // 전기차로 표시된 차는 무조건 전기차 메뉴 하나로 보낸다.
   function evCategory() {
     var cats = D.menu.categories || [];
@@ -1862,6 +1862,16 @@
         }
         if (!seen[L]) { seen[L] = 1; g.labels.push(L); }
       });
+      // '3.0 · 3.3' 처럼 둘을 묶은 이름은, 3.0 과 3.3 이 이미 따로 나와 있으면
+      // 같은 말을 두 번 하는 셈이라 뺀다.
+      g.labels = g.labels.filter(function (L) {
+        if (L.indexOf(' · ') === -1) return true;
+        var parts = L.split(' · ');
+        for (var i = 0; i < parts.length; i++) {
+          if (g.labels.indexOf(parts[i]) === -1) return true;
+        }
+        return false;
+      });
     });
     return order;
   }
@@ -1907,29 +1917,39 @@
     // 안내 한 줄은 맨 위에 한 번만. 차마다 되풀이하면 읽히지 않는다.
     var head = el('p', 'blk-s oil-head');
     head.innerHTML = '차종을 찾으시면 그 차에 맞는 미션오일 교환 금액이 나옵니다. ' +
-      '<b>기본 교환(①번) 기준</b>이고, 밸브바디 클리닉 같은 다른 작업은 ' +
+      '<b>오일 교환 기준</b>이고, 밸브바디 클리닉처럼 더 들어가는 작업은 ' +
       '자가진단에서 차를 고르시면 함께 보여드립니다.';
     p.appendChild(head);
 
     searchableList(p, '차종 검색 (예: 그랜저, 모하비)', entries, function (e) {
       var h = '<div class="mcat"><div class="mcat-n">' + esc(e.name) +
         ' <span class="mcat-b">' + esc(e.brand) + '</span></div>';
-      // 미션이 하나뿐이면 사양을 늘어놓지 않는다. 어차피 다 같은 값이라
-      // '2.4 · 3.0 · 3.3 · 2.2 디젤 …' 은 읽는 데 방해만 된다.
+      // 미션이 하나뿐이면 사양을 늘어놓지 않는다. 어차피 다 같은 값이다.
       var one = e.rows.length === 1;
       e.rows.forEach(function (g) {
-        var price = g.cats.length === 1 && (g.cats[0].items || [])[0]
-          ? won(g.cats[0].items[0].price) + '원' : '확인';
-        h += '<div class="mrow"><span class="mn">' +
-             (!one && g.labels.length
-               ? '<b>' + esc(g.labels.slice(0, 3).join(', ') +
-                   (g.labels.length > 3 ? ' 외' : '')) + '</b> — '
-               : '') +
-             esc(g.key) + '</span>' +
-             '<span class="mp">' + price + '</span></div>';
-        (g.cats[0].notes || []).forEach(function (n) {
+        h += '<div class="oil-g">';
+        if (!one && g.labels.length) {
+          h += '<div class="oil-sp">' + esc(g.labels.join(' / ')) + '</div>';
+        }
+        var c0 = g.cats[0];
+        // 하이브리드처럼 오일 등급이 갈리는 분류는 품목을 다 보여준다.
+        var items = (g.cats.length === 1 && c0.showAll)
+          ? (c0.items || []) : (c0.items || []).slice(0, 1);
+        if (g.cats.length > 1 || !items.length) {
+          h += '<div class="mrow"><span class="mn">' + esc(g.key) +
+               '</span><span class="mp">확인</span></div>';
+        } else {
+          items.forEach(function (it) {
+            h += '<div class="mrow"><span class="mn">' +
+                 esc(items.length > 1 ? it.name : g.key) + '</span>' +
+                 '<span class="mp">' + (it.price ? won(it.price) + '원' : '문의') +
+                 '</span></div>';
+          });
+        }
+        (c0.notes || []).forEach(function (n) {
           h += '<p class="mnote">' + esc(n) + '</p>';
         });
+        h += '</div>';
       });
       return h + '</div>';
     }, '찾으시는 차종이 목록에 없습니다.<br>' +

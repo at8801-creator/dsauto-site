@@ -1002,3 +1002,10 @@ a { color: inherit; }
 .oil-byType[open] > summary::before { content: '▾ '; }
 .oil-byType > summary:hover { color: var(--ink); }
 .oil-head { margin: 0 0 .7rem; }
+.oil-g { margin-bottom: .55rem; }
+.oil-g:last-child { margin-bottom: 0; }
+.oil-sp {
+  font-size: .9rem; font-weight: 700; color: var(--ink);
+  padding: .3rem 0 .15rem;
+}
+.oil-g .mrow { padding-left: .7rem; }
