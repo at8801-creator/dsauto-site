@@ -1856,7 +1856,10 @@
       g.labels = [];
       g.items.forEach(function (it) {
         var L = it.label;
-        if (L && where[L] && uniq(where[L]).length > 1) {
+        // 이름 붙일 것이 없는 사양은 건너뛴다. 그냥 두면 '3.5 /' 처럼
+        // 끝에 빗금만 덩그러니 남는다.
+        if (!L) return;
+        if (where[L] && uniq(where[L]).length > 1) {
           var h = gearHint(it.raw);
           if (h) L = L + ' (' + h + ')';
         }
