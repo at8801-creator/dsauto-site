@@ -173,7 +173,7 @@ a { color: inherit; }
 .hero-bg {
   position: absolute; inset: 0;
   background-color: var(--navy);
-  background-image: url('../img/배경1.jpg'),
+  background-image: url('../img/bg1.jpg'),
                     linear-gradient(115deg, #16273f 0%, #1f3557 52%, #2b4670 100%);
   background-size: cover, cover;
   background-position: 50% 40%, center;   /* 간판과 정비 베이가 걸리는 위치 */
