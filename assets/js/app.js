@@ -442,6 +442,80 @@
     return '<div><b>' + esc(n) + '</b><span>' + esc(label) + '</span></div>';
   }
 
+  /* ---------- 첫 화면 팝업 ----------
+     config.js 의 popup 을 보고 포스터를 띄운다. HTML 에 자리를 잡아 두지 않고
+     여기서 만들어 넣는다. 안 띄우기로 하면 화면에 아무 흔적도 남지 않는다. */
+  function popupOff(c) {
+    // until 에 적은 날까지만. 손님 기기 날짜로 본다 — 공지 띠와 같은 방식이다.
+    if (!c.show || !c.image) return true;
+    if (c.until) {
+      var d = new Date(c.until + 'T23:59:59');
+      if (!isNaN(d) && new Date() > d) return true;
+    }
+    try {
+      if (localStorage.getItem('ds-popup-off') === todayKey()) return true;
+    } catch (e) { /* 저장을 막아 둔 브라우저면 그냥 띄운다 */ }
+    return false;
+  }
+
+  function todayKey() {
+    var d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+
+  function renderPopup() {
+    var c = CFG.popup || {};
+    if (popupOff(c)) return;
+
+    var wrap = document.createElement('div');
+    wrap.className = 'pop';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.setAttribute('aria-label', c.alt || '안내');
+
+    var dial = (CFG.shop || {}).phoneDial || '';
+    var callBtn = (c.callLabel && dial)
+      ? '<a class="pop-call" id="gtm-call-popup" href="tel:' + dial + '">' + c.callLabel + '</a>'
+      : '';
+
+    wrap.innerHTML =
+      '<div class="pop-box">' +
+        '<button class="pop-x" type="button" aria-label="닫기">&times;</button>' +
+        '<img class="pop-img" src="' + c.image + '" alt="' + (c.alt || '') + '">' +
+        '<div class="pop-bar">' +
+          '<label class="pop-today"><input type="checkbox">' +
+            '<span>' + (c.todayLabel || '오늘 하루 안 보기') + '</span></label>' +
+          callBtn +
+          '<button class="pop-close" type="button">' + (c.closeLabel || '닫기') + '</button>' +
+        '</div>' +
+      '</div>';
+
+    var img = wrap.querySelector('.pop-img');
+    // 포스터가 없거나 깨졌으면 아무 일도 없던 것처럼 사라진다.
+    img.addEventListener('error', function () { wrap.remove(); unlock(); });
+
+    var today = wrap.querySelector('.pop-today input');
+    function close() {
+      if (today.checked) {
+        try { localStorage.setItem('ds-popup-off', todayKey()); } catch (e) { /* 무시 */ }
+      }
+      wrap.remove();
+      unlock();
+      document.removeEventListener('keydown', onKey);
+    }
+    function onKey(e) { if (e.key === 'Escape') close(); }
+    function unlock() { document.body.classList.remove('pop-open'); }
+
+    wrap.querySelector('.pop-x').addEventListener('click', close);
+    wrap.querySelector('.pop-close').addEventListener('click', close);
+    // 포스터 바깥(어두운 곳)을 눌러도 닫힌다.
+    wrap.addEventListener('click', function (e) { if (e.target === wrap) close(); });
+    document.addEventListener('keydown', onKey);
+
+    document.body.appendChild(wrap);
+    document.body.classList.add('pop-open');
+  }
+
   function shopDial() { return ((CFG.shop || {}).phoneDial || '').replace(/[^0-9+]/g, ''); }
 
   function renderReviews() {
@@ -2633,6 +2707,7 @@
   load().then(function () {
     applyPriceSwitch();
     renderNotice();
+    renderPopup();
     renderStepBar();
     renderBrands();
     renderCars();

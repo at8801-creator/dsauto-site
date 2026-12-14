@@ -1009,3 +1009,102 @@ a { color: inherit; }
   padding: .3rem 0 .15rem;
 }
 .oil-g .mrow { padding-left: .7rem; }
+
+/* ---------- 첫 화면 팝업 (이벤트 포스터) ---------- */
+body.pop-open { overflow: hidden; }
+
+.pop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;                    /* 상담 레일·플로팅 버튼보다 위 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(10, 18, 31, .72);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  animation: popIn .18s ease-out;
+}
+@keyframes popIn { from { opacity: 0; } to { opacity: 1; } }
+
+.pop-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-width: min(520px, 100%);
+  max-height: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
+}
+
+.pop-img {
+  display: block;
+  width: 100%;
+  min-height: 0;                   /* 세로로 긴 포스터가 화면을 넘지 않게 */
+  object-fit: contain;
+  background: #0f1b2d;
+}
+
+.pop-x {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  font-size: 22px;
+  line-height: 1;
+  color: #fff;
+  background: rgba(0, 0, 0, .45);
+  cursor: pointer;
+}
+.pop-x:hover { background: rgba(0, 0, 0, .65); }
+
+.pop-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-top: 1px solid #e6eaf0;
+  background: #f7f9fc;
+}
+
+.pop-today {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  font-size: 14px;
+  color: #51607a;
+  cursor: pointer;
+}
+.pop-today input { width: 16px; height: 16px; cursor: pointer; }
+
+.pop-call,
+.pop-close {
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pop-call {
+  color: #fff;
+  background: #e5342c;
+  text-decoration: none;
+}
+.pop-call:hover { background: #c92a23; }
+.pop-close { color: #3c4a60; background: #e3e8ef; }
+.pop-close:hover { background: #d4dbe5; }
+
+@media (max-width: 520px) {
+  .pop { padding: 12px; }
+  .pop-today { font-size: 13px; }
+  .pop-call, .pop-close { padding: 9px 13px; font-size: 13px; }
+}
