@@ -1094,12 +1094,14 @@ body.pop-open { overflow: hidden; }
   font-weight: 700;
   cursor: pointer;
 }
+/* 예약 버튼은 사이트의 다른 네이버 예약 버튼과 같은 초록이다.
+   여기만 빨강이면 전화 버튼으로 보인다. */
 .pop-call {
   color: #fff;
-  background: #e5342c;
+  background: var(--naver);
   text-decoration: none;
 }
-.pop-call:hover { background: #c92a23; }
+.pop-call:hover { filter: brightness(.92); }
 .pop-close { color: #3c4a60; background: #e3e8ef; }
 .pop-close:hover { background: #d4dbe5; }
 

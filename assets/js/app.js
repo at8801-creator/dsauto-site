@@ -473,9 +473,11 @@
     wrap.setAttribute('aria-modal', 'true');
     wrap.setAttribute('aria-label', c.alt || '안내');
 
-    var dial = (CFG.shop || {}).phoneDial || '';
-    var callBtn = (c.callLabel && dial)
-      ? '<a class="pop-call" id="gtm-call-popup" href="tel:' + dial + '">' + c.callLabel + '</a>'
+    // 예약은 네이버로 보낸다. 전화는 화면 아래 버튼에 이미 있다.
+    var rsv = (CFG.links || {}).naverReserve || '';
+    var callBtn = (c.reserveLabel && rsv)
+      ? '<a class="pop-call" id="gtm-naver-popup" href="' + rsv +
+        '" target="_blank" rel="noopener">' + c.reserveLabel + '</a>'
       : '';
 
     wrap.innerHTML =
