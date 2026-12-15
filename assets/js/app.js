@@ -2583,11 +2583,33 @@
 
     // 헤더 모바일 메뉴
     var burger = $('#burger'), mob = $('#hdMobile');
+
+    // 메뉴가 화면보다 길면 아래쪽 줄(전체 가격표 · 미션오일 …)에 손이 닿지 않았다.
+    // 헤더가 화면에 붙어 있어서(sticky) 페이지를 밀어도 메뉴는 그대로 있고,
+    // 화면 밖으로 넘어간 부분은 볼 방법이 없었다.
+    // 그래서 메뉴가 쓸 수 있는 높이를 그때그때 재서 넣어 준다.
+    // 아래 가로 바(예약·전화)가 가리는 만큼도 빼 준다.
+    function fitMobileMenu() {
+      if (mob.hidden) return;
+      var rail = $('.rail');
+      var railH = 0;
+      if (rail) {
+        var rb = rail.getBoundingClientRect();
+        // 모바일에서만 화면 아래 가로 바다. 가로 바일 때만 높이를 뺀다.
+        if (rb.bottom >= window.innerHeight - 1) railH = rb.height;
+      }
+      var top = mob.getBoundingClientRect().top;
+      mob.style.maxHeight = Math.max(180, window.innerHeight - top - railH - 8) + 'px';
+    }
+
     burger.addEventListener('click', function () {
       var open = burger.getAttribute('aria-expanded') === 'true';
       burger.setAttribute('aria-expanded', open ? 'false' : 'true');
       mob.hidden = open;
+      if (!open) { mob.scrollTop = 0; fitMobileMenu(); }   // 다시 열면 맨 위부터 보이게
     });
+    window.addEventListener('resize', fitMobileMenu);
+    window.addEventListener('scroll', fitMobileMenu, { passive: true });
     $$('#hdMobile a').forEach(function (a) {
       a.addEventListener('click', function () {
         burger.setAttribute('aria-expanded', 'false');
