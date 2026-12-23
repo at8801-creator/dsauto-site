@@ -1016,6 +1016,11 @@ a { color: inherit; }
   padding: .3rem 0 .15rem;
 }
 .oil-g .mrow { padding-left: .7rem; }
+/* 한 미션에 품목이 여럿일 때 미션 이름을 적는 줄 (아이신 6단 · CVT …) */
+.oil-mn {
+  font-size: .82rem; font-weight: 700; color: var(--brand-dk);
+  padding: .25rem 0 .1rem .7rem;
+}
 
 /* ---------- 첫 화면 팝업 (이벤트 포스터) ---------- */
 body.pop-open { overflow: hidden; }

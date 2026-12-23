@@ -2011,13 +2011,22 @@
           h += '<div class="oil-sp">' + esc(g.labels.join(' / ')) + '</div>';
         }
         var c0 = g.cats[0];
-        // 하이브리드처럼 오일 등급이 갈리는 분류는 품목을 다 보여준다.
-        var items = (g.cats.length === 1 && c0.showAll)
-          ? (c0.items || []) : (c0.items || []).slice(0, 1);
+        // 오일 교환 줄은 다 보여준다. 같은 미션이라도 순정 오일이냐
+        // 규격 오일이냐에 따라 값이 20만원 넘게 갈리는 차가 있다.
+        // 한 줄만 보여주면 비싼 쪽만 보고 돌아선다.
+        // 밸브바디 클리닉·솔레노이드·재제조는 오일 교환이 아니라서 뺀다.
+        // (자가진단에서 차를 고르면 그 줄까지 함께 나온다)
+        var items = (c0.items || []).filter(function (it) { return !it.big; });
+        if (!items.length) items = (c0.items || []).slice(0, 1);
         if (g.cats.length > 1 || !items.length) {
           h += '<div class="mrow"><span class="mn">' + esc(g.key) +
                '</span><span class="mp">확인</span></div>';
         } else {
+          // 줄이 둘 이상이면 품목 이름을 적어야 뭐가 다른지 알 수 있다.
+          // 그러면 미션 이름(아이신 6단 …)이 어디에도 안 남으므로 위에 따로 적는다.
+          if (items.length > 1) {
+            h += '<div class="oil-mn">' + esc(g.key) + '</div>';
+          }
           items.forEach(function (it) {
             h += '<div class="mrow"><span class="mn">' +
                  esc(items.length > 1 ? it.name : g.key) + '</span>' +
